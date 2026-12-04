@@ -3,16 +3,20 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
+
+# 1. Load YOLO model
 model = YOLO("yolov8n.pt")
 
+
+# 2. Open webcam
 camera = cv2.VideoCapture(0)
 
 if not camera.isOpened():
     print("Camera not found!")
     exit()
 
-# Restricted zone polygon coordinates
-# Change these coordinates according to your camera view.
+
+# 3. Define restricted zone coordinates
 zone_points = np.array([
     [150, 150],
     [550, 150],
@@ -20,15 +24,22 @@ zone_points = np.array([
     [150, 450]
 ], dtype=np.int32)
 
+
 print("Restricted Zone Detection Started!")
 print("Press Q to quit.")
 
+
+# 4. Main camera loop
 while True:
+
     success, frame = camera.read()
 
     if not success:
+        print("Frame capture failed!")
         break
 
+
+    # 5. Detect and track humans
     results = model.track(
         frame,
         persist=True,
@@ -41,7 +52,8 @@ while True:
     result = results[0]
     boxes = result.boxes
 
-    # Draw restricted zone
+
+    # 6. Draw restricted zone
     cv2.polylines(
         frame,
         [zone_points],
@@ -60,34 +72,48 @@ while True:
         2
     )
 
+
     intrusion_count = 0
 
+
+    # 7. Process every detected person
     for box in boxes:
+
+        # Get bounding box coordinates
         x1, y1, x2, y2 = map(
-            int, box.xyxy[0].tolist()
+            int,
+            box.xyxy[0].tolist()
         )
 
-        # Calculate bottom-center point of person
-        center_x = (x1 + x2) // 2
-        bottom_y = y2
 
-        # Check whether person is inside zone
+        # 8. Calculate bounding box center
+        center_x = (x1 + x2) // 2
+        center_y = (y1 + y2) // 2
+
+
+        # 9. Check whether center point is inside zone
         inside_zone = cv2.pointPolygonTest(
             zone_points,
-            (center_x, bottom_y),
+            (center_x, center_y),
             False
         )
 
+
+        # 10. Decide intrusion status
         if inside_zone >= 0:
+
             intrusion_count += 1
 
             color = (0, 0, 255)
             status = "INTRUSION!"
+
         else:
+
             color = (0, 255, 0)
             status = "NORMAL"
 
-        # Draw person bounding box
+
+        # 11. Draw person bounding box
         cv2.rectangle(
             frame,
             (x1, y1),
@@ -96,15 +122,18 @@ while True:
             2
         )
 
-        # Draw person's bottom-center point
+
+        # 12. Draw center point
         cv2.circle(
             frame,
-            (center_x, bottom_y),
+            (center_x, center_y),
             6,
             color,
             -1
         )
 
+
+        # 13. Display person status
         cv2.putText(
             frame,
             status,
@@ -115,6 +144,8 @@ while True:
             2
         )
 
+
+    # 14. Display intrusion count
     cv2.putText(
         frame,
         f"Intrusions: {intrusion_count}",
@@ -125,14 +156,20 @@ while True:
         2
     )
 
+
+    # 15. Display camera frame
     cv2.imshow(
         "Smart CCTV - Restricted Zone",
         frame
     )
 
+
+    # 16. Quit program
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
 
+
+# 17. Release resources
 camera.release()
 cv2.destroyAllWindows()
 

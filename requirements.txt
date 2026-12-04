@@ -3,3 +3,12 @@ numpy
 ultralytics
 python-dotenv
 pytest
+
+# Backend / database stack
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+alembic
+pydantic
+pydantic-settings
